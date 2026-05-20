@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/images/:path*", "destination": "/Encontro/images/:path*" },
+    { "source": "/", "destination": "/Encontro/Convite.html" }
+  ]
+}
