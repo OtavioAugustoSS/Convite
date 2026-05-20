@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Um convite pra você</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500&display=swap');
+
+  :root {
+    --bg: #FFF0F3;
+    --bg-2: #FFE4EC;
+    --primary: #E8547A;
+    --primary-dark: #C73B61;
+    --ink: #2D1B22;
+    --ink-soft: #9C6B7A;
+    --heart-soft: #F4A0BB;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+  }
+
+  /* ------- App shell (mobile viewport) ------- */
+  .app {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    min-height: 100dvh;
+    background: var(--bg);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* ------- Decorative hearts background ------- */
+  .hearts {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .hearts svg {
+    position: absolute;
+    display: block;
+  }
+
+  /* ------- Screens ------- */
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 24px 88px;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transform: none;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  /* Entry animations */
+  .screen.enter-from-right  { animation: enterFromRight  520ms var(--ease) forwards; }
+  .screen.enter-from-left   { animation: enterFromLeft   520ms var(--ease) forwards; }
+  .screen.enter-from-bottom { animation: enterFromBottom 540ms var(--ease) forwards; }
+  .screen.enter-from-top    { animation: enterFromTop    540ms var(--ease) forwards; }
+  .screen.enter-zoom-in     { animation: enterZoomIn     560ms var(--ease) forwards; }
+  .screen.enter-zoom-out    { animation: enterZoomOut    520ms var(--ease) forwards; }
+  .screen.enter-reveal      { animation: enterReveal     720ms var(--ease) forwards; }
+  .screen.enter-fade-up     { animation: enterFadeUp     500ms var(--ease) forwards; }
+
+  /* Exit animations */
+  .screen.exit-left       { animation: exitLeft      500ms var(--ease) forwards; }
+  .screen.exit-right      { animation: exitRight     500ms var(--ease) forwards; }
+  .screen.exit-up         { animation: exitUp        500ms var(--ease) forwards; }
+  .screen.exit-down       { animation: exitDown      500ms var(--ease) forwards; }
+  .screen.exit-shrink     { animation: exitShrink    500ms var(--ease) forwards; }
+  .screen.exit-grow       { animation: exitGrow      500ms var(--ease) forwards; }
+  .screen.exit-fade-down  { animation: exitFadeDown  560ms var(--ease) forwards; }
+  .screen.exit-fade-up    { animation: exitFadeUp    500ms var(--ease) forwards; }
+
+  @keyframes enterFromRight  { from { opacity: 0; transform: translateX(80px);  } to { opacity: 1; transform: translateX(0); } }
+  @keyframes enterFromLeft   { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes enterFromBottom { from { opacity: 0; transform: translateY(60px);  } to { opacity: 1; transform: translateY(0); } }
+  @keyframes enterFromTop    { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes enterZoomIn     { from { opacity: 0; transform: scale(0.86); }      to { opacity: 1; transform: scale(1); } }
+  @keyframes enterZoomOut    { from { opacity: 0; transform: scale(1.12); }      to { opacity: 1; transform: scale(1); } }
+  @keyframes enterFadeUp     { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes enterReveal {
+    0%   { opacity: 0; transform: scale(0.9)  translateY(12px); filter: blur(10px); }
+    55%  { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: scale(1)    translateY(0);    filter: blur(0); }
+  }
+
+  @keyframes exitLeft      { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-80px); } }
+  @keyframes exitRight     { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(80px);  } }
+  @keyframes exitUp        { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-60px); } }
+  @keyframes exitDown      { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(60px);  } }
+  @keyframes exitShrink    { from { opacity: 1; transform: scale(1); }     to { opacity: 0; transform: scale(0.86); } }
+  @keyframes exitGrow      { from { opacity: 1; transform: scale(1); }     to { opacity: 0; transform: scale(1.14); } }
+  @keyframes exitFadeUp    { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-20px); } }
+  @keyframes exitFadeDown {
+    from { opacity: 1; transform: scale(1)    translateY(0);  filter: blur(0); }
+    to   { opacity: 0; transform: scale(0.96) translateY(20px); filter: blur(4px); }
+  }
+
+  /* ------- Back button ------- */
+  .back-btn {
+    position: absolute;
+    top: 18px;
+    left: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid rgba(232, 84, 122, 0.25);
+    background: rgba(255, 240, 243, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    transition: opacity 280ms var(--ease), transform 280ms var(--ease), background 150ms var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .back-btn.visible {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .back-btn:active {
+    transform: scale(0.94);
+    background: rgba(255, 228, 236, 1);
+  }
+  .back-btn svg { width: 18px; height: 18px; }
+
+  /* ------- Typography ------- */
+  .eyebrow {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 2.2rem;
+    line-height: 1.15;
+    color: var(--ink);
+    text-wrap: balance;
+    margin-bottom: 14px;
+  }
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1.18;
+    color: var(--ink);
+    text-wrap: balance;
+    margin-bottom: 14px;
+  }
+  p.lead {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 1.02rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+    max-width: 30ch;
+    margin: 0 auto 32px;
+  }
+
+  /* ------- Buttons ------- */
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 1rem;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: transform 150ms var(--ease), box-shadow 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 36px;
+    box-shadow: 0 4px 20px rgba(232, 84, 122, 0.35);
+  }
+  .btn-primary:active {
+    transform: scale(0.97);
+    box-shadow: 0 2px 10px rgba(232, 84, 122, 0.28);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    padding: 13px 28px;
+  }
+  .btn-ghost:active {
+    transform: scale(0.97);
+    background: rgba(232, 84, 122, 0.08);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ------- Icons ------- */
+  .icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .icon-heart-big {
+    color: var(--primary);
+    animation: pulse 2s var(--ease) infinite;
+    filter: drop-shadow(0 8px 24px rgba(232, 84, 122, 0.25));
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  .icon-calendar {
+    color: var(--primary);
+    filter: drop-shadow(0 6px 18px rgba(232, 84, 122, 0.18));
+  }
+
+  /* ------- Screen 3: photo carousel ------- */
+  .photo {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 400 / 260;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    background: var(--bg-2);
+    box-shadow: 0 12px 32px rgba(199, 59, 97, 0.18);
+  }
+  .carousel {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .carousel::-webkit-scrollbar { display: none; }
+  .carousel .slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    position: relative;
+  }
+  .carousel .slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    -webkit-user-drag: none;
+    user-select: none;
+    pointer-events: none;
+  }
+  .photo .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(232, 84, 122, 0.22) 0%, rgba(232, 84, 122, 0) 55%);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: -4px 0 18px;
+  }
+  .carousel-dots .cdot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(156, 107, 122, 0.32);
+    transition: all 250ms var(--ease);
+  }
+  .carousel-dots .cdot.active {
+    width: 18px;
+    background: var(--primary);
+  }
+
+  /* ------- Screen 4: card ------- */
+  .place-card {
+    width: 100%;
+    max-width: 340px;
+    background: #fff;
+    border: 1px solid rgba(232, 84, 122, 0.22);
+    border-radius: 20px;
+    padding: 26px 24px 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 12px 36px rgba(199, 59, 97, 0.10);
+    text-align: center;
+  }
+  .place-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 18px;
+  }
+  .place-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(232, 84, 122, 0.32);
+    background: rgba(255, 228, 236, 0.55);
+    color: var(--primary-dark);
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 0.84rem;
+    text-decoration: none;
+    transition: transform 150ms var(--ease), background 150ms var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .place-actions a:active {
+    transform: scale(0.97);
+    background: rgba(255, 228, 236, 0.95);
+  }
+  .place-actions a svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .place-card .place-name {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 1.45rem;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .place-card .place-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+  .place-card .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(232, 84, 122, 0.35), transparent);
+    margin: 16px auto;
+    width: 70%;
+  }
+  .place-card .when {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--primary-dark);
+  }
+
+  /* ------- Screen 5: runaway button ------- */
+  .decision-stage {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    /* Big enough so the "Não vou..." button can flee a real distance on mobile */
+    height: clamp(320px, 56dvh, 460px);
+    margin-top: 4px;
+  }
+  #btn-yes {
+    position: absolute;
+    left: 50%;
+    top: 16px;
+    transform: translateX(-50%);
+  }
+  #btn-no {
+    position: absolute;
+    left: 50%;
+    top: 110px;
+    transform: translate(-50%, 0);
+    transition: left 340ms var(--ease), top 340ms var(--ease), transform 340ms var(--ease);
+    will-change: left, top;
+  }
+  #btn-no.fled {
+    transform: translate(0, 0);
+  }
+
+  /* ------- Progress dots ------- */
+  .progress {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(156, 107, 122, 0.30);
+    transition: all 300ms var(--ease);
+  }
+  .dot.active {
+    width: 22px;
+    background: var(--primary);
+    transform: scale(1.05);
+  }
+
+  /* ------- Confetti (screen 6) ------- */
+  .confetti-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .confetti {
+    position: absolute;
+    top: -24px;
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    opacity: 0;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    0% {
+      transform: translateY(-20px) rotate(0deg);
+      opacity: 0;
+    }
+    8% { opacity: 1; }
+    100% {
+      transform: translateY(110vh) rotate(720deg);
+      opacity: 0.9;
+    }
+  }
+
+  .final {
+    position: relative;
+    z-index: 3;
+  }
+  .final .icon-heart-big {
+    animation: pulse 2.4s var(--ease) infinite;
+  }
+
+  /* ------- Small phones ------- */
+  @media (max-height: 680px) {
+    h1, h2 { font-size: 1.8rem; }
+    p.lead { font-size: 0.95rem; margin-bottom: 24px; }
+    .icon-wrap { margin-bottom: 20px; }
+    .photo { margin-bottom: 14px; max-width: 320px; }
+    .place-card { padding: 22px 20px 20px; margin-bottom: 18px; }
+    .place-actions a { font-size: 0.8rem; padding: 8px 12px; }
+  }
+  @media (max-width: 360px) {
+    h1, h2 { font-size: 1.75rem; }
+    .btn-primary { padding: 13px 30px; }
+    .btn-ghost { padding: 12px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- Back button -->
+  <button class="back-btn" id="back-btn" aria-label="Voltar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m14 6-6 6 6 6"/>
+    </svg>
+  </button>
+
+  <!-- Decorative static hearts -->
+  <div class="hearts" id="hearts" aria-hidden="true"></div>
+
+  <!-- ============ SCREEN 1 — Abertura ============ -->
+  <section class="screen active" data-screen="1" data-screen-label="01 Abertura">
+    <div class="icon-wrap">
+      <svg class="icon-heart-big" width="84" height="84" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21s-7.5-4.6-9.6-9.2C1 8.2 3 4.5 6.6 4.5c2 0 3.5 1 4.4 2.4l1 1.4 1-1.4c.9-1.4 2.4-2.4 4.4-2.4 3.6 0 5.6 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/>
+      </svg>
+    </div>
+    <p class="eyebrow">Um convite pra você</p>
+    <h1>Ei, Geovana Maria…</h1>
+    <p class="lead">Tenho uma proposta especial pra você.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" data-next="2">Pode falar</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2 — A Pergunta ============ -->
+  <section class="screen" data-screen="2" data-screen-label="02 A Pergunta">
+    <div class="icon-wrap">
+      <svg class="icon-calendar" width="76" height="76" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+        <path d="M3.5 9.5h17"/>
+        <path d="M8 3v4"/>
+        <path d="M16 3v4"/>
+        <circle cx="12" cy="14.5" r="1.6" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <h2>Sexta-feira tá livre?</h2>
+    <p class="lead">Porque eu tô planejando algo que você não vai querer perder.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" data-next="3">Sim, tô livre!</button>
+      <button class="btn btn-ghost" data-next="3">Com certeza</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3 — O Lugar ============ -->
+  <section class="screen" data-screen="3" data-screen-label="03 O Lugar">
+    <div class="photo">
+      <div class="carousel" id="mandaka-carousel">
+        <div class="slide"><img src="images/mandaka-1-fachada.png" alt="Fachada da Mandaka Container Guará" /></div>
+        <div class="slide"><img src="images/mandaka-2-interior.png" alt="Interior da Mandaka" /></div>
+        <div class="slide"><img src="images/mandaka-3-area-externa.png" alt="Área externa da Mandaka" /></div>
+      </div>
+      <div class="overlay"></div>
+    </div>
+    <div class="carousel-dots" id="mandaka-dots" aria-hidden="true">
+      <span class="cdot active"></span>
+      <span class="cdot"></span>
+      <span class="cdot"></span>
+    </div>
+    <h2>Esse vai ser o lugar do nosso primeiro encontro</h2>
+    <p class="lead">Vamos encher a barriga e criar uma memória boa juntos.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" data-next="4">Que horas é isso?</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4 — Os Detalhes ============ -->
+  <section class="screen" data-screen="4" data-screen-label="04 Os Detalhes">
+    <p class="eyebrow">O lugar</p>
+    <div class="place-card">
+      <div class="place-name">Mandaka Container Guará</div>
+      <div class="place-sub">Steak House</div>
+      <div class="divider"></div>
+      <div class="when">Sexta-feira · 21h00</div>
+      <div class="place-actions">
+        <a href="https://maps.app.goo.gl/PdqwVE5Wk3DWP9wB6" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/>
+            <circle cx="12" cy="10" r="2.5"/>
+          </svg>
+          Como chegar
+        </a>
+        <a href="https://www.instagram.com/mandaka/?hl=pt" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/>
+            <circle cx="12" cy="12" r="3.8"/>
+            <circle cx="17" cy="7" r="0.9" fill="currentColor"/>
+          </svg>
+          Instagram
+        </a>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" data-next="5">E aí, o que você acha?</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 5 — A Decisão ============ -->
+  <section class="screen" data-screen="5" data-screen-label="05 A Decisão">
+    <h2>Escolha com sabedoria.</h2>
+    <p class="lead">Uma dessas opções é claramente a certa.</p>
+    <div class="decision-stage" id="decision-stage">
+      <button class="btn btn-primary" id="btn-yes" data-next="6">Topo! 🎉</button>
+      <button class="btn btn-ghost" id="btn-no">Não vou...</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 6 — Confirmação Final ============ -->
+  <section class="screen" data-screen="6" data-screen-label="06 Confirmação">
+    <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+    <div class="final">
+      <div class="icon-wrap">
+        <svg class="icon-heart-big" width="92" height="92" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 21s-7.5-4.6-9.6-9.2C1 8.2 3 4.5 6.6 4.5c2 0 3.5 1 4.4 2.4l1 1.4 1-1.4c.9-1.4 2.4-2.4 4.4-2.4 3.6 0 5.6 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/>
+        </svg>
+      </div>
+      <h1>Sabia que você ia topar!</h1>
+      <p class="lead">Te vejo sexta às 21h na Mandaka.<br/>Vai ser incrível.</p>
+    </div>
+  </section>
+
+  <!-- Progress dots -->
+  <div class="progress" id="progress" aria-hidden="true">
+    <span class="dot active"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
+</div>
+
+<script>
+  /* ============ Decorative background hearts ============ */
+  (function paintHearts() {
+    const layer = document.getElementById('hearts');
+    // Positions tuned by hand for a balanced, organic spread.
+    // [topPercent, leftPercent, sizePx, opacity, colorVar, rotateDeg]
+    const hearts = [
+      [ 4,  8, 22, 0.10, 'soft',   -14],
+      [ 9, 78, 34, 0.09, 'primary', 18],
+      [16, 38, 16, 0.12, 'soft',     6],
+      [22, 88, 20, 0.08, 'soft',   -22],
+      [28, 12, 30, 0.08, 'primary',  8],
+      [34, 62, 18, 0.11, 'soft',    24],
+      [42,  6, 24, 0.09, 'soft',   -10],
+      [46, 50, 14, 0.12, 'primary',  0],
+      [52, 86, 28, 0.08, 'soft',    16],
+      [60, 22, 36, 0.07, 'primary', -8],
+      [66, 70, 20, 0.10, 'soft',    20],
+      [74, 10, 26, 0.09, 'soft',   -18],
+      [78, 46, 16, 0.12, 'soft',     4],
+      [82, 82, 32, 0.08, 'primary', 12],
+      [88, 30, 22, 0.10, 'soft',   -24],
+      [92, 64, 18, 0.11, 'soft',    14],
+      [13, 56, 12, 0.12, 'primary',  0],
+      [38, 90, 14, 0.11, 'soft',    32],
+      [70, 42, 12, 0.12, 'primary', -6],
+      [96,  8, 16, 0.10, 'soft',    22],
+    ];
+
+    const colorMap = {
+      soft: '#F4A0BB',
+      primary: '#E8547A',
+    };
+
+    hearts.forEach(([t, l, s, o, c, r]) => {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', s);
+      svg.setAttribute('height', s);
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', colorMap[c]);
+      svg.style.top = t + '%';
+      svg.style.left = l + '%';
+      svg.style.opacity = String(o);
+      svg.style.transform = `translate(-50%, -50%) rotate(${r}deg)`;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M12 21s-7.5-4.6-9.6-9.2C1 8.2 3 4.5 6.6 4.5c2 0 3.5 1 4.4 2.4l1 1.4 1-1.4c.9-1.4 2.4-2.4 4.4-2.4 3.6 0 5.6 3.7 4.2 7.3C19.5 16.4 12 21 12 21z');
+      svg.appendChild(path);
+      layer.appendChild(svg);
+    });
+  })();
+
+  /* ============ Screen navigation ============ */
+  const screens = Array.from(document.querySelectorAll('.screen'));
+  const dots = Array.from(document.querySelectorAll('#progress .dot'));
+  const backBtn = document.getElementById('back-btn');
+  let current = 1;
+  let transitioning = false;
+  let history = [1];
+
+  // Each "edge" between two adjacent screens has its own visual style.
+  // Indexed by max(from, to) — so screen 1<->2 uses EDGE[2], etc.
+  const EDGE = {
+    2: 'horizontal',
+    3: 'vertical',
+    4: 'zoom',
+    5: 'horizontal',
+    6: 'reveal',
+  };
+
+  const TRANSITIONS = {
+    horizontal: {
+      fwd: { exit: 'exit-left',      enter: 'enter-from-right'  },
+      bwd: { exit: 'exit-right',     enter: 'enter-from-left'   },
+    },
+    vertical: {
+      fwd: { exit: 'exit-up',        enter: 'enter-from-bottom' },
+      bwd: { exit: 'exit-down',      enter: 'enter-from-top'    },
+    },
+    zoom: {
+      fwd: { exit: 'exit-shrink',    enter: 'enter-zoom-in'     },
+      bwd: { exit: 'exit-grow',      enter: 'enter-zoom-out'    },
+    },
+    reveal: {
+      fwd: { exit: 'exit-fade-down', enter: 'enter-reveal'      },
+      bwd: { exit: 'exit-shrink',    enter: 'enter-from-top'    },
+    },
+  };
+
+  const ALL_TRANSITION_CLASSES = [
+    'enter-from-right','enter-from-left','enter-from-bottom','enter-from-top',
+    'enter-zoom-in','enter-zoom-out','enter-reveal','enter-fade-up',
+    'exit-left','exit-right','exit-up','exit-down',
+    'exit-shrink','exit-grow','exit-fade-down','exit-fade-up',
+  ];
+  function clearAnimClasses(el) {
+    el.classList.remove(...ALL_TRANSITION_CLASSES);
+  }
+
+  function goTo(n, opts) {
+    if (transitioning || n === current) return;
+    const from = screens.find(s => +s.dataset.screen === current);
+    const to   = screens.find(s => +s.dataset.screen === n);
+    if (!to) return;
+
+    const isBack = !!(opts && opts.back);
+    const direction = n > current ? 'fwd' : 'bwd';
+    const edgeKey = Math.max(current, n);
+    const edge = EDGE[edgeKey] || 'horizontal';
+    const t = TRANSITIONS[edge][direction];
+
+    transitioning = true;
+
+    // Clean any lingering classes from previous transitions
+    clearAnimClasses(from);
+    clearAnimClasses(to);
+
+    // Exit current
+    from.classList.remove('active');
+    from.classList.add(t.exit);
+
+    // Enter next (briefly stagger so leaving begins first)
+    requestAnimationFrame(() => {
+      to.classList.add(t.enter);
+      to.classList.add('active');
+    });
+
+    setTimeout(() => {
+      clearAnimClasses(from);
+      clearAnimClasses(to);
+      transitioning = false;
+    }, 760);
+
+    if (!isBack) {
+      // Push to history only when going forward
+      history.push(n);
+    } else {
+      history.pop();
+    }
+    current = n;
+    updateDots();
+    updateBackBtn();
+
+    if (n === 6) launchConfetti();
+  }
+
+  function updateDots() {
+    dots.forEach((d, i) => {
+      d.classList.toggle('active', i + 1 === current);
+    });
+  }
+
+  function updateBackBtn() {
+    if (current > 1) backBtn.classList.add('visible');
+    else backBtn.classList.remove('visible');
+  }
+
+  backBtn.addEventListener('click', () => {
+    if (history.length > 1) {
+      const prev = history[history.length - 2];
+      goTo(prev, { back: true });
+    } else if (current > 1) {
+      goTo(current - 1, { back: true });
+    }
+  });
+
+  document.querySelectorAll('[data-next]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const target = +btn.getAttribute('data-next');
+      goTo(target);
+    });
+  });
+
+  /* ============ Runaway button (Screen 5) ============ */
+  (function setupRunaway() {
+    const stage = document.getElementById('decision-stage');
+    const btnNo = document.getElementById('btn-no');
+    const btnYes = document.getElementById('btn-yes');
+    if (!stage || !btnNo) return;
+
+    // Track where the user actually tapped, so we can flee FAR from that point.
+    let lastTap = null;
+
+    function captureTap(e) {
+      const stageRect = stage.getBoundingClientRect();
+      let cx, cy;
+      if (e.touches && e.touches[0]) {
+        cx = e.touches[0].clientX;
+        cy = e.touches[0].clientY;
+      } else if (typeof e.clientX === 'number') {
+        cx = e.clientX;
+        cy = e.clientY;
+      } else {
+        const r = btnNo.getBoundingClientRect();
+        cx = r.left + r.width / 2;
+        cy = r.top + r.height / 2;
+      }
+      lastTap = { x: cx - stageRect.left, y: cy - stageRect.top };
+    }
+
+    function flee(e) {
+      if (e) { e.preventDefault(); }
+      captureTap(e);
+
+      const stageRect = stage.getBoundingClientRect();
+      const btnRect = btnNo.getBoundingClientRect();
+      const maxLeft = Math.max(0, stageRect.width  - btnRect.width);
+      const maxTop  = Math.max(0, stageRect.height - btnRect.height);
+      if (maxLeft === 0 && maxTop === 0) return;
+
+      const yesRect = btnYes.getBoundingClientRect();
+      const yesL = yesRect.left - stageRect.left;
+      const yesR = yesL + yesRect.width;
+      const yesT = yesRect.top  - stageRect.top;
+      const yesB = yesT + yesRect.height;
+
+      // Sample several candidate positions across the stage and pick the one
+      // that is FARTHEST from the tap point (and not overlapping the Yes button).
+      // This guarantees a visibly long jump on mobile.
+      const tap = lastTap || { x: stageRect.width / 2, y: stageRect.height / 2 };
+      const samples = [];
+      const cols = 5, rows = 5;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          // Center the candidate position so distance is measured button-center to tap.
+          const nx = (c / (cols - 1)) * maxLeft;
+          const ny = (r / (rows - 1)) * maxTop;
+          const cxRel = nx + btnRect.width  / 2;
+          const cyRel = ny + btnRect.height / 2;
+          // Reject candidates that overlap the Yes button (with padding)
+          const pad = 10;
+          const overlapsYes =
+            nx < yesR + pad &&
+            nx + btnRect.width  > yesL - pad &&
+            ny < yesB + pad &&
+            ny + btnRect.height > yesT - pad;
+          if (overlapsYes) continue;
+          const dx = cxRel - tap.x;
+          const dy = cyRel - tap.y;
+          const dist = Math.hypot(dx, dy);
+          samples.push({ nx, ny, dist });
+        }
+      }
+      if (samples.length === 0) return;
+      // Sort by distance desc and pick from the top few (some variety so it isn't predictable)
+      samples.sort((a, b) => b.dist - a.dist);
+      const topN = Math.min(3, samples.length);
+      const pick = samples[Math.floor(Math.random() * topN)];
+
+      // Add a small jitter so repeated taps don't snap to identical spots
+      const jitterX = (Math.random() - 0.5) * Math.min(28, maxLeft * 0.08);
+      const jitterY = (Math.random() - 0.5) * Math.min(28, maxTop  * 0.08);
+      const finalX = Math.max(0, Math.min(maxLeft, pick.nx + jitterX));
+      const finalY = Math.max(0, Math.min(maxTop,  pick.ny + jitterY));
+
+      btnNo.classList.add('fled');
+      btnNo.style.left = finalX + 'px';
+      btnNo.style.top  = finalY + 'px';
+      btnNo.style.transform = 'translate(0,0)';
+    }
+
+    // React to touch and click only (no hover, per spec)
+    btnNo.addEventListener('touchstart', flee, { passive: false });
+    btnNo.addEventListener('click', flee);
+  })();
+
+  /* ============ Carousel dots (Screen 3) ============ */
+  (function setupCarousel() {
+    const car = document.getElementById('mandaka-carousel');
+    const dots = document.querySelectorAll('#mandaka-dots .cdot');
+    if (!car || !dots.length) return;
+    let raf = null;
+    car.addEventListener('scroll', () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        const idx = Math.round(car.scrollLeft / car.clientWidth);
+        dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+      });
+    }, { passive: true });
+  })();
+
+  /* ============ Confetti (Screen 6) ============ */
+  function launchConfetti() {
+    const layer = document.getElementById('confetti-layer');
+    if (!layer) return;
+    // Reset on each entry so revisits replay the celebration.
+    layer.innerHTML = '';
+
+    const colors = ['#E8547A', '#F4A0BB', '#FFE4EC', '#FFFFFF', '#C73B61'];
+    const count = 52;
+
+    for (let i = 0; i < count; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti';
+      const left = Math.random() * 100;            // 0-100%
+      const size = 6 + Math.random() * 8;          // 6-14px
+      const dur  = 2.6 + Math.random() * 2.4;      // 2.6-5.0s
+      const delay = Math.random() * 1.6;           // 0-1.6s stagger
+      const color = colors[i % colors.length];
+      const shape = Math.random();
+      piece.style.left = left + '%';
+      piece.style.width = size + 'px';
+      piece.style.height = (size * (0.6 + Math.random() * 0.9)) + 'px';
+      piece.style.background = color;
+      piece.style.animationDuration = dur + 's';
+      piece.style.animationDelay = delay + 's';
+      piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+      if (shape > 0.7) {
+        piece.style.borderRadius = '50%';
+        piece.style.height = piece.style.width;
+      } else if (shape > 0.4) {
+        piece.style.borderRadius = '2px';
+      } else {
+        piece.style.borderRadius = '50% 10% 50% 10%';
+      }
+      layer.appendChild(piece);
+    }
+  }
+</script>
+</body>
+</html>
